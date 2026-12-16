@@ -1,58 +1,42 @@
 "use client";
 
-import Image from "next/image";
-import { Building2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import type { Job } from "@/lib/jobs";
 
-interface CompanyLogoProps {
-  companyName: string;
-  domain?: string;
-  size?: number;
-}
-
-const CLIENT_ID = process.env.NEXT_PUBLIC_BRANDFETCH_CLIENT_ID ?? "";
-
-function buildLogoUrl(domain: string): string {
-  const params = new URLSearchParams({
-    c: CLIENT_ID,
-  });
-  return `https://cdn.brandfetch.io/domain/${encodeURIComponent(domain)}?${params.toString()}`;
-}
-
-export function CompanyLogo({
-  companyName,
-  domain,
-  size = 44,
-}: CompanyLogoProps) {
-  const [hasError, setHasError] = useState(false);
-
-  const url = useMemo(() => {
-    if (!CLIENT_ID || !domain) return "";
-    return buildLogoUrl(domain);
-  }, [domain]);
-
-  if (!url || hasError) {
-    return (
-      <div
-        className="flex items-center justify-center rounded-lg bg-secondary"
-        style={{ width: size, height: size }}
-      >
-        <Building2 className="h-5 w-5 text-muted-foreground" />
-      </div>
-    );
-  }
-
+const client = process.env.NEXT_PUBLIC_BRANDFETCH_CLIENT_ID;
+export function CompanyLogo({ job }: { job: Job }) {
+  const [attempt, retry] = useState(0);
+  const domain = encodeURIComponent(job.logoUrl);
+  const urls = domain
+    ? [
+        ...(client ? [`https://cdn.brandfetch.io/domain/${domain}?c=${encodeURIComponent(client)}`] : []),
+        `https://www.google.com/s2/favicons?domain=${domain}&sz=128`,
+      ]
+    : [];
   return (
-    <div className="relative" style={{ width: size, height: size }}>
-      <Image
-        src={url}
-        alt={`${companyName} logo`}
-        fill
-        className="rounded-md object-contain"
-        sizes={`${size}px`}
-        unoptimized
-        onError={() => setHasError(true)}
-      />
-    </div>
+    <span className="company-logo" aria-hidden>
+      {urls[attempt] ? (
+        <img
+          src={urls[attempt]}
+          alt=""
+          referrerPolicy="no-referrer"
+          loading="lazy"
+          onLoad={({ currentTarget }) => {
+            // Missing favicons can still decode as a 16px generic globe.
+            if (currentTarget.naturalWidth <= 16) retry(attempt + 1);
+          }}
+          onError={() => retry(attempt + 1)}
+        />
+      ) : (
+        <span>
+          {job.company
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((s) => s[0])
+            .join("")
+            .toUpperCase()}
+        </span>
+      )}
+    </span>
   );
 }

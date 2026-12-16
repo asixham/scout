@@ -1,89 +1,94 @@
-"use client";
+import {
+  ArrowDownUp,
+  BriefcaseBusiness,
+  CalendarDays,
+  Check,
+  ChevronDown,
+  Laptop,
+  Star,
+  type LucideIcon,
+} from "lucide-react";
 
-import { cn } from "@/lib/utils";
+export type UpdateFilters = (changes: Record<string, string>) => void;
 
-interface FilterBarProps {
-  typeFilter: "all" | "internship" | "newgrad";
-  onTypeChange: (type: "all" | "internship" | "newgrad") => void;
-  faangOnly: boolean;
-  onFaangToggle: (value: boolean) => void;
-  perPage: number;
-  onPerPageChange: (value: number) => void;
-  totalCount: number;
+function Filter({
+  icon: Icon,
+  label,
+  options,
+  value,
+  change,
+}: {
+  icon: LucideIcon;
+  label: string;
+  options: Record<string, string>;
+  value: string;
+  change: (s: string) => void;
+}) {
+  return (
+    <label className="filter" data-active={!!value}>
+      <Icon />
+      {options[value] || options[""]}
+      <ChevronDown />
+      <select aria-label={label} value={value} onChange={(e) => change(e.target.value)}>
+        {Object.entries(options).map(([value, text]) => (
+          <option key={value} value={value}>
+            {text}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
 }
 
-export function FilterBar({
-  typeFilter,
-  onTypeChange,
-  faangOnly,
-  onFaangToggle,
-  perPage,
-  onPerPageChange,
-  totalCount,
-}: FilterBarProps) {
-  const typeOptions: { value: "all" | "internship" | "newgrad"; label: string }[] = [
-    { value: "all", label: "All" },
-    { value: "internship", label: "Internships" },
-    { value: "newgrad", label: "New Grad" },
-  ];
-
-  const perPageOptions = [20, 50, 100];
-
+export function FilterBar({ params, update }: { params: URLSearchParams; update: UpdateFilters }) {
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-center gap-3 flex-wrap">
-        <div className="flex items-center rounded-lg border border-border bg-secondary p-0.5">
-          {typeOptions.map((option) => (
-            <button
-              key={option.value}
-              onClick={() => onTypeChange(option.value)}
-              className={cn(
-                "px-3.5 py-1.5 text-sm font-medium rounded-md transition-all cursor-pointer",
-                typeFilter === option.value
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-
-        <button
-          onClick={() => onFaangToggle(!faangOnly)}
-          className={cn(
-            "px-3.5 py-1.5 text-sm font-medium rounded-lg border transition-all cursor-pointer",
-            faangOnly
-              ? "bg-primary text-primary-foreground border-primary"
-              : "bg-secondary text-muted-foreground border-border hover:text-foreground hover:border-muted-foreground"
-          )}
-        >
-          FAANG+
-        </button>
-      </div>
-
-      <div className="flex items-center gap-3">
-        <span className="text-sm text-muted-foreground">
-          {totalCount.toLocaleString()} listings
-        </span>
-
-        <div className="flex items-center rounded-lg border border-border bg-secondary p-0.5">
-          {perPageOptions.map((option) => (
-            <button
-              key={option}
-              onClick={() => onPerPageChange(option)}
-              className={cn(
-                "px-3.5 py-1.5 text-sm font-medium rounded-md transition-all cursor-pointer",
-                perPage === option
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {option}
-            </button>
-          ))}
-        </div>
-      </div>
+    <div className="filters">
+      <Filter
+        icon={BriefcaseBusiness}
+        label="Job type"
+        options={{ "": "Job type", internship: "Internships", newgrad: "New grad" }}
+        value={params.get("type") || ""}
+        change={(type) => update({ type })}
+      />
+      <Filter
+        icon={CalendarDays}
+        label="Date posted"
+        options={{ "": "Date posted", "1": "Today", "7": "Past week", "30": "Past month" }}
+        value={params.get("days") || ""}
+        change={(days) => update({ days })}
+      />
+      {(
+        [
+          ["remote", "Remote", Laptop],
+          ["faang", "FAANG+", Star],
+        ] as const
+      ).map(([key, label, Icon]) => {
+        const on = params.get(key) === "true";
+        return (
+          <button
+            key={key}
+            className="filter"
+            data-active={on}
+            aria-pressed={on}
+            onClick={() => update({ [key]: on ? "" : "true" })}
+          >
+            {on ? <Check /> : <Icon />}
+            {label}
+          </button>
+        );
+      })}
     </div>
+  );
+}
+
+export function Sort({ params, update }: { params: URLSearchParams; update: UpdateFilters }) {
+  return (
+    <Filter
+      icon={ArrowDownUp}
+      label="Sort jobs"
+      options={{ "": "Newest first", oldest: "Oldest first", company: "Company A–Z" }}
+      value={params.get("sort") || ""}
+      change={(sort) => update({ sort })}
+    />
   );
 }

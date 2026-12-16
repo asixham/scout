@@ -1,72 +1,74 @@
-"use client";
-
-import { ExternalLink, MapPin, DollarSign } from "lucide-react";
-import type { Listing } from "@/app/api/listings/route";
+import { ArrowUpRight, Bookmark, Check, CircleCheck } from "lucide-react";
+import { jobTypes, type Job } from "@/lib/jobs";
 import { CompanyLogo } from "./company-logo";
+import { useWorkspace } from "./workspace";
 
-interface ListingCardProps {
-  listing: Listing;
+function age(date: string, now: string) {
+  if (!date) return "";
+  const days = Math.round((Date.parse(now) - Date.parse(date)) / 86400000);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days >= 30) return Math.floor(days / 30) + "mo ago";
+  return days + "d ago";
 }
 
-export function ListingCard({ listing }: ListingCardProps) {
+export function ListingCard({ job, now }: { job: Job; now: string }) {
+  const { entries, edit, toggle, apply, visit } = useWorkspace();
+  const entry = entries[job.id];
+  const bookmark = entry?.saved ? "Unsave job" : "Save job";
   return (
-    <span className="card-glow-wrapper">
-      <a
-        href={listing.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="group flex gap-4 items-center rounded-lg border border-border bg-card p-4 card-glow"
-      >
-      <div className="flex-shrink-0 h-11 w-11 rounded-lg bg-secondary flex items-center justify-center overflow-hidden border border-border">
-        <CompanyLogo companyName={listing.company} domain={listing.logoUrl} />
-      </div>
-
-      <div className="flex-1">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-semibold text-foreground truncate">
-                  {listing.company}
-                </h3>
-                {listing.isFaang && (
-                  <span className="flex-shrink-0 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-primary/15 text-primary">
-                    FAANG+
-                  </span>
-                )}
-                <span className="flex-shrink-0 px-1.5 py-0.5 text-[10px] font-medium rounded bg-secondary text-muted-foreground capitalize">
-                  {listing.type === "newgrad" ? "New Grad" : "Internship"}
-                </span>
-              </div>
-              <p className="mt-0.5 text-sm text-secondary-foreground max-w-full">
-                {listing.role}
-              </p>
-            </div>
-            <ExternalLink className="flex-shrink-0 h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity mt-0.5" />
-          </div>
-
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-            {listing.location && (
-              <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                <MapPin className="h-3 w-3" />
-                <span className="truncate max-w-[250px]">{listing.location}</span>
-              </span>
-            )}
-            {listing.salary && (
-              <span className="flex items-center gap-1 text-xs text-primary">
-                <DollarSign className="h-3 w-3" />
-                {listing.salary}
-              </span>
-            )}
-            {listing.datePosted && (
-              <span className="text-xs text-muted-foreground">
-                {listing.datePosted}
-              </span>
-            )}
-          </div>
+    <article className="listing">
+      <CompanyLogo job={job} />
+      <div className="listing-info">
+        <div className="byline">
+          <strong>{job.company}</strong>
+          <span title={job.datePosted}>{age(job.datePosted, now)}</span>
+        </div>
+        <h2>
+          <button onClick={() => edit(job)}>{job.role}</button>
+        </h2>
+        <div className="metadata">
+          {job.location && <span title={job.location}>{job.location}</span>}
+          <span>{jobTypes[job.type]}</span>
+          {job.salary && <span>{job.salary}</span>}
         </div>
       </div>
-    </a>
-    </span>
+      <div className="listing-actions">
+        {entry?.applied ? (
+          <button className="status" title={"Applied on " + entry.applied} onClick={() => edit(job)}>
+            <Check />
+            {entry.stage}
+          </button>
+        ) : (
+          <button
+            className="square"
+            title="Mark as applied"
+            aria-label="Mark as applied"
+            onClick={() => apply(job)}
+          >
+            <CircleCheck />
+          </button>
+        )}
+        <button
+          className="square"
+          title={bookmark}
+          aria-label={bookmark}
+          aria-pressed={!!entry?.saved}
+          onClick={() => toggle(job)}
+        >
+          <Bookmark />
+        </button>
+        <a
+          className="apply"
+          href={job.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => visit(job)}
+        >
+          {entry?.applied ? "View" : "Apply"}
+          <ArrowUpRight />
+        </a>
+      </div>
+    </article>
   );
 }
